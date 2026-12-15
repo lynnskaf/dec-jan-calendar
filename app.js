@@ -24,7 +24,8 @@ let today=key(new Date());
 const inRange=k=>k>=START&&k<=END;
 let sel=inRange(today)?today:START;
 let mi=sel.startsWith('2027')?1:0;
-let view='month',filt=new Set(),editing=null,newCat='personal';
+let view='month',filt=new Set(),editing=null,newCat='personal',dayScrolled=null;
+const HH=56;
 
 const cloudSet=()=>{},cloudDel=()=>{};
 
@@ -45,9 +46,11 @@ function render(){
   renderNext();
   $('vMonth').setAttribute('aria-pressed',view==='month');
   $('vAgenda').setAttribute('aria-pressed',view==='agenda');
+  $('vDay').setAttribute('aria-pressed',view==='day');
   $('monthView').hidden=view!=='month';
+  $('dayView').hidden=view!=='day';
   $('agendaView').hidden=view!=='agenda';
-  view==='month'?renderMonth():renderAgenda();
+  view==='month'?renderMonth():view==='day'?renderDay():renderAgenda();
 }
 
 function renderNext(){
@@ -87,10 +90,30 @@ function renderMonth(){
   $('dList').innerHTML=list.length?list.map(itemHTML).join(''):`<li class="empty">No plans yet. Tap “+ Add plan”.</li>`;
 }
 
+function renderDay(){
+  const rel=daysBetween(today,sel);
+  $('dvTitle').textContent=fmtDay(sel);
+  $('dvSub').textContent=(sel===today?'Today':rel===1?'Tomorrow':rel===-1?'Yesterday':rel>0?'In '+rel+' days':-rel+' days ago')+(HOL[sel]?' · ★ '+HOL[sel]:'');
+  $('dPrev').disabled=sel<=START;$('dNext').disabled=sel>=END;
+  const list=ev.filter(e=>e.date===sel).sort(sortEv);
+  $('allday').innerHTML=list.filter(e=>!e.time).map(e=>`<button class="ad${e.done?' done':''}" data-edit="${esc(e.id)}" style="border-color:${catOf(e.cat).c}">${esc(e.title)} <span style="color:var(--mute);font-weight:400">· All day</span></button>`).join('');
+  if(!$('hours').childElementCount)$('hours').innerHTML=Array.from({length:24},(_,h)=>`<button class="hr" data-h="${h}" aria-label="Add a plan at ${fmtTime(pad(h)+':00')}"><span>${fmtTime(pad(h)+':00')}</span></button>`).join('');
+  const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+  const items=list.filter(e=>e.time).map(e=>{const s=mins(e.time);let en=e.end?mins(e.end):s+60;if(en<=s)en=s+60;en=Math.min(Math.max(en,s+30),1440);return{e,s,en}});
+  const cols=[],out=[];let group=[],gEnd=-1;
+  const flush=()=>{const n=Math.max(...group.map(x=>x.c))+1;group.forEach(x=>x.n=n);group=[];cols.length=0};
+  items.forEach(it=>{if(group.length&&it.s>=gEnd)flush();let c=cols.findIndex(end=>end<=it.s);if(c<0){c=cols.length;cols.push(0)}cols[c]=it.en;it.c=c;group.push(it);gEnd=Math.max(gEnd,it.en);out.push(it)});
+  if(group.length)flush();
+  $('evs').innerHTML=out.map(({e,s,en,c,n})=>`<button class="ev${e.done?' done':''}" data-edit="${esc(e.id)}" style="top:${s/60*HH+1}px;height:${(en-s)/60*HH-2}px;left:calc(${c/n*100}% + 2px);width:calc(${100/n}% - 4px);border-color:${catOf(e.cat).c}"><b>${esc(e.title)}</b>${fmtTime(e.time)}${e.end?'–'+fmtTime(e.end):''}</button>`).join('');
+  const old=$('tl').querySelector('.now');if(old)old.remove();
+  if(sel===today){const n=new Date(),d=document.createElement('div');d.className='now';d.style.top=(n.getHours()*60+n.getMinutes())/60*HH+'px';$('tl').appendChild(d)}
+  if(dayScrolled!==sel){dayScrolled=sel;const t=sel===today?new Date().getHours()-1:out.length?Math.floor(out[0].s/60)-1:7;$('tl').scrollTop=Math.max(0,t)*HH}
+}
+
 function itemHTML(e,showDate){
   const c=catOf(e.cat);
   return `<li class="item${e.done?' done':''}"><span class="bar" style="background:${c.c}"></span>
-  <button class="main" data-edit="${esc(e.id)}"><span class="t">${esc(e.title)}</span><span class="m">${showDate?fmtShort(e.date)+' · ':''}${fmtTime(e.time)} · ${c.n}${e.notes?' · '+esc(e.notes.slice(0,60))+(e.notes.length>60?'…':''):''}</span></button>
+  <button class="main" data-edit="${esc(e.id)}"><span class="t">${esc(e.title)}</span><span class="m">${showDate?fmtShort(e.date)+' · ':''}${fmtTime(e.time)}${e.end?'–'+fmtTime(e.end):''} · ${c.n}${e.notes?' · '+esc(e.notes.slice(0,60))+(e.notes.length>60?'…':''):''}</span></button>
   <button class="chk" data-done="${esc(e.id)}" aria-label="${e.done?'Mark not done':'Mark done'}" aria-pressed="${!!e.done}">${e.done?'✓':''}</button></li>`;
 }
 
@@ -104,10 +127,10 @@ function renderAgenda(){
 }
 
 /* ---------- editor sheet ---------- */
-function openSheet(e){
+function openSheet(e,t){
   editing=e||null;
   $('sTitle').textContent=e?'Edit plan':'New plan';
-  $('fT').value=e?e.title:'';$('fD').value=e?e.date:sel;$('fH').value=e?e.time||'':'';$('fN').value=e?e.notes||'':'';
+  $('fT').value=e?e.title:'';$('fD').value=e?e.date:sel;$('fH').value=e?e.time||'':(t||'');$('fE').value=e?e.end||'':'';$('fN').value=e?e.notes||'':'';
   newCat=e?e.cat:'personal';drawCats();
   $('fDel').hidden=!e;
   $('sheet').classList.add('on');
@@ -145,9 +168,19 @@ $('tUndo').onclick=()=>{if(tUndo)tUndo();tUndo=null;$('toast').classList.remove(
 /* ---------- events ---------- */
 $('vMonth').onclick=()=>{view='month';render()};
 $('vAgenda').onclick=()=>{view='agenda';render()};
+$('vDay').onclick=()=>{view='day';dayScrolled=null;render()};
+$('hoursBtn').onclick=()=>$('vDay').click();
+const shift=n=>{const d=parse(sel);d.setDate(d.getDate()+n);const k=key(d);if(inRange(k)){sel=k;mi=k.startsWith('2027')?1:0;render()}};
+$('dPrev').onclick=()=>shift(-1);$('dNext').onclick=()=>shift(1);
+$('dToday').onclick=()=>{if(inRange(today)){sel=today;mi=today.startsWith('2027')?1:0;dayScrolled=null;render()}};
+$('dAdd').onclick=()=>openSheet();
+$('hours').onclick=e=>{const b=e.target.closest('[data-h]');if(b)openSheet(null,pad(+b.dataset.h)+':00')};
+let dx0=null,dy0=0;
+$('dayView').addEventListener('touchstart',e=>{dx0=e.touches[0].clientX;dy0=e.touches[0].clientY},{passive:true});
+$('dayView').addEventListener('touchend',e=>{if(dx0===null)return;const dx=e.changedTouches[0].clientX-dx0,dy=e.changedTouches[0].clientY-dy0;dx0=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)shift(dx<0?1:-1)},{passive:true});
 $('m0').onclick=()=>{mi=0;if(!sel.startsWith('2026'))sel=inRange(today)&&today.startsWith('2026')?today:'2026-12-01';render()};
 $('m1').onclick=()=>{mi=1;if(!sel.startsWith('2027'))sel=today.startsWith('2027')?today:'2027-01-01';render()};
-$('grid').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;if(sel===b.dataset.k){openSheet();return}sel=b.dataset.k;render()};
+$('grid').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;if(sel===b.dataset.k){view='day';dayScrolled=null;render();return}sel=b.dataset.k;render()};
 $('addBtn').onclick=()=>openSheet();
 document.addEventListener('click',e=>{
   const ed=e.target.closest('[data-edit]');if(ed){openSheet(ev.find(x=>x.id===ed.dataset.edit));return}
@@ -164,12 +197,16 @@ document.addEventListener('keydown',e=>{
     if(e.key==='ArrowRight'&&mi===0)$('m1').click();
     if(e.key==='ArrowLeft'&&mi===1)$('m0').click();
   }
+  if(view==='day'&&!$('sheet').classList.contains('on')&&document.activeElement.tagName!=='INPUT'){
+    if(e.key==='ArrowRight')shift(1);
+    if(e.key==='ArrowLeft')shift(-1);
+  }
 });
 $('fDel').onclick=()=>{if(editing){const id=editing.id;closeSheet();remove(id)}};
 $('ef').onsubmit=e=>{
   e.preventDefault();
   const d=$('fD').value;if(!inRange(d)){$('fD').focus();return}
-  const x={id:editing?editing.id:uid(),title:$('fT').value.trim(),date:d,time:$('fH').value||'',cat:newCat,notes:$('fN').value.trim(),done:editing?!!editing.done:false,created:editing?editing.created||Date.now():Date.now()};
+  const x={id:editing?editing.id:uid(),title:$('fT').value.trim(),date:d,time:$('fH').value||'',end:$('fH').value&&$('fE').value>$('fH').value?$('fE').value:'',cat:newCat,notes:$('fN').value.trim(),done:editing?!!editing.done:false,created:editing?editing.created||Date.now():Date.now()};
   if(!x.title){$('fT').focus();return}
   const was=!!editing;sel=d;mi=d.startsWith('2027')?1:0;closeSheet();upsert(x);toast(was?'Saved':'Plan added');
 };
