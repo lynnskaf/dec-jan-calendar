@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>December and January planner</title>
+<meta name="claude:search" content="A phone-friendly planner calendar covering only December and January. Tap a day to add, edit, tick off or delete plans, or type a plan in plain words like dinner Fri 7pm and it lands on the right day. Black and deep purple with silver accents, with a month grid, an agenda list with search, and a next-up countdown.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#07060b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dec &amp; Jan">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Dec &amp; Jan</h1>
+        <div class="sub" id="sub">Your plans, two months at a time</div>
+      </div>
+      <div class="views" role="group" aria-label="View">
+        <button id="vMonth" aria-pressed="true">Month</button>
+        <button id="vAgenda" aria-pressed="false">Agenda</button>
+      </div>
+    </div>
+    <div class="next" id="next"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="monthView">
+    <div class="months" role="group" aria-label="Month">
+      <button id="m0" aria-pressed="true">December<small>2026</small></button>
+      <button id="m1" aria-pressed="false">January<small>2027</small></button>
+    </div>
+    <div class="cal" id="cal">
+      <div class="dow"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>
+      <div class="grid" id="grid"></div>
+    </div>
+    <div class="dayhead">
+      <div><h2 id="dTitle"></h2><div class="h" id="dSub"></div></div>
+      <button class="btn" id="addBtn">+ Add plan</button>
+    </div>
+    <div class="hol-row" id="dHol"></div>
+    <ul id="dList"></ul>
+  </section>
+
+  <section id="agendaView" class="agenda" hidden>
+    <input class="search" id="q" type="search" placeholder="Search plans" aria-label="Search plans">
+    <div class="filters" id="filters"></div>
+    <label style="display:flex;align-items:center;gap:8px;margin:6px 2px"><input type="checkbox" id="showPast"> Show past and finished plans</label>
+    <div id="aList"></div>
+  </section>
+  <div class="note"><span class="sync" id="sync">Saved on this phone · works offline</span></div>
+</main>
+
+<div class="quick">
+  <div class="wrap">
+    <form id="qf" autocomplete="off">
+      <input id="qi" placeholder="Quick add: dinner w/ Sam Fri 7pm" aria-label="Quick add a plan">
+      <button class="btn" type="submit">Add</button>
+    </form>
+    <div class="hint" id="qh">Try “gym tomorrow 6am”, “flight jan 3 9:30am”, “party dec 31”.</div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+  <form class="panel" id="ef">
+    <h2 id="sTitle">New plan</h2>
+    <label for="fT">What</label>
+    <input class="f" id="fT" required maxlength="120" placeholder="e.g. Christmas dinner at Mom's">
+    <div class="row2">
+      <div><label for="fD">Day</label><input class="f" id="fD" type="date" min="2026-12-01" max="2027-01-31" required></div>
+      <div><label for="fH">Time (optional)</label><input class="f" id="fH" type="time"></div>
+    </div>
+    <label>Type</label>
+    <div class="cats" id="fC"></div>
+    <label for="fN">Notes</label>
+    <textarea class="f" id="fN" maxlength="1000" placeholder="Address, who's coming, what to bring…"></textarea>
+    <div class="acts">
+      <button type="button" class="btn danger" id="fDel">Delete</button>
+      <span class="sp"></span>
+      <button type="button" class="btn ghost" id="fX">Cancel</button>
+      <button type="submit" class="btn">Save</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast"><span id="tMsg"></span><button id="tUndo">Undo</button></div>
+
+<script src="app.js"></script>
+</body>
+</html>
