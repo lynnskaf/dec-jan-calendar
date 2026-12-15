@@ -49,6 +49,7 @@
     </div>
     <div class="hol-row" id="dHol"></div>
     <ul id="dList"></ul>
+    <div class="dhint">Hold a plan, then drag it onto another day</div>
   </section>
 
   <section id="dayView" hidden>
@@ -60,7 +61,7 @@
     <div class="dbar"><button class="btn ghost" id="dToday">Today</button><button class="btn" id="dAdd">+ Add plan</button></div>
     <div class="allday" id="allday"></div>
     <div class="tl" id="tl"><div class="hours" id="hours"></div><div class="evs" id="evs"></div></div>
-    <div class="hint" style="font-size:12px;color:var(--mute);margin-top:6px;text-align:center">Tap an empty hour to add a plan there</div>
+    <div class="hint" style="font-size:12px;color:var(--mute);margin-top:6px;text-align:center">Tap an empty hour to add · hold a plan and drag to move it</div>
   </section>
 
   <section id="agendaView" class="agenda" hidden>
@@ -69,7 +70,7 @@
     <label style="display:flex;align-items:center;gap:8px;margin:6px 2px"><input type="checkbox" id="showPast"> Show past and finished plans</label>
     <div id="aList"></div>
   </section>
-  <div class="note"><span class="sync" id="sync">Saved on this phone · works offline · version 3</span></div>
+  <div class="note"><span class="sync" id="sync">Saved on this phone · works offline · version 4</span></div>
 </main>
 
 <div class="quick">
