@@ -227,5 +227,5 @@ $('cal').addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedT
 
 render();
 setInterval(()=>{if(key(new Date())!==today)render()},60000);
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{})}
 }
