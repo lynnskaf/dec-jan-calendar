@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>December and January planner</title>
-<meta name="claude:search" content="A phone-friendly planner calendar covering only December and January. Tap a day to add, edit, tick off or delete plans, or type a plan in plain words like dinner Fri 7pm and it lands on the right day. Black and deep purple with silver accents, with a month grid, an agenda list with search, and a next-up countdown.">
+<meta name="claude:search" content="A phone-friendly planner calendar covering only December and January. Tap a day to add, edit, tick off or delete plans. Black and deep purple with silver accents, with a month grid, an agenda list with search, and a next-up countdown.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-512.png">
 <link rel="icon" href="icon-192.png">
@@ -70,18 +70,8 @@
     <label style="display:flex;align-items:center;gap:8px;margin:6px 2px"><input type="checkbox" id="showPast"> Show past and finished plans</label>
     <div id="aList"></div>
   </section>
-  <div class="note"><span class="sync" id="sync">Saved on this phone · works offline · version 4</span></div>
+  <div class="note"><span class="sync" id="sync">Saved on this phone · works offline · version 5</span></div>
 </main>
-
-<div class="quick">
-  <div class="wrap">
-    <form id="qf" autocomplete="off">
-      <input id="qi" placeholder="Quick add: dinner w/ Sam Fri 7pm" aria-label="Quick add a plan">
-      <button class="btn" type="submit">Add</button>
-    </form>
-    <div class="hint" id="qh">Try “gym tomorrow 6am”, “flight jan 3 9:30am”, “party dec 31”.</div>
-  </div>
-</div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sTitle">
   <form class="panel" id="ef">

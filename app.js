@@ -60,7 +60,7 @@ function renderNext(){
   let h='';
   if(up){const n=daysBetween(today,up.date);
     h=`<div><span class="sub" style="margin:0">Next up</span><b>${esc(up.title)}</b><span class="sub" style="margin:0">${fmtShort(up.date)} · ${fmtTime(up.time)}</span></div><span class="cd">${n===0?'Today':n===1?'Tomorrow':'in '+n+' days'}</span>`;}
-  else h=`<div><span class="sub" style="margin:0">Nothing planned yet</span><b>Tap a day or use quick add below</b></div>`;
+  else h=`<div><span class="sub" style="margin:0">Nothing planned yet</span><b>Tap a day to add a plan</b></div>`;
   if(hol&&(!up||hol<=up.date)&&!up){const n=daysBetween(today,hol);h=`<div><span class="sub" style="margin:0">Coming up</span><b>${HOL[hol]}</b><span class="sub" style="margin:0">Tap a day to plan it</span></div><span class="cd">${n===0?'Today':'in '+n+' days'}</span>`}
   $('next').innerHTML=h;
   const total=ev.filter(e=>!e.done).length;
@@ -139,27 +139,6 @@ function openSheet(e,t){
 const closeSheet=()=>{$('sheet').classList.remove('on');editing=null};
 function drawCats(){$('fC').innerHTML=CATS.map(c=>`<button type="button" class="chip" data-c="${c.id}" aria-pressed="${newCat===c.id}"><i style="background:${c.c}"></i>${c.n}</button>`).join('')}
 
-/* ---------- quick add parser ---------- */
-const MN={dec:[2026,11],december:[2026,11],jan:[2027,0],january:[2027,0]};
-const WD=['sun','mon','tue','wed','thu','fri','sat'];
-function quick(s){
-  let t=' '+s+' ',date=null,time='';
-  const tm=t.match(/\s(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i)||t.match(/\s(?:at\s+)?([01]?\d|2[0-3]):(\d{2})\b/);
-  if(tm){let h=+tm[1],m=+(tm[2]||0);const ap=(tm[3]||'').toLowerCase();if(ap==='pm'&&h<12)h+=12;if(ap==='am'&&h===12)h=0;if(h<24&&m<60){time=pad(h)+':'+pad(m);t=t.replace(tm[0],' ')}}
-  let md=t.match(/\s(?:on\s+)?(dec(?:ember)?|jan(?:uary)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b/i)||t.match(/\s(?:on\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(dec(?:ember)?|jan(?:uary)?)\b/i);
-  if(md){const mn=isNaN(md[1])?md[1]:md[2],dn=isNaN(md[1])?md[2]:md[1];const[y,m]=MN[mn.toLowerCase()];const d=new Date(y,m,+dn);if(d.getMonth()===m){date=key(d);t=t.replace(md[0],' ')}}
-  if(!date){const r=t.match(/\s(today|tonight|tomorrow|tmrw)\b/i);if(r){const d=new Date();if(/tom|tmrw/i.test(r[1]))d.setDate(d.getDate()+1);date=key(d);t=t.replace(r[0],' ')}}
-  if(!date){const r=t.match(/\s(?:on\s+|this\s+|next\s+)?(sun|mon|tue|wed|thu|fri|sat)[a-z]*\b/i);if(r){const d=new Date(),w=WD.indexOf(r[1].toLowerCase().slice(0,3));let add=(w-d.getDay()+7)%7||7;if(/next/i.test(r[0])&&add<7)add+=7;d.setDate(d.getDate()+add);date=key(d);t=t.replace(r[0],' ')}}
-  if(!date){const r=t.match(/\s(?:on\s+)?(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\b/i);if(r){const[y,m]=MONTHS[mi];const d=new Date(y,m,+r[1]);if(d.getMonth()===m){date=key(d);t=t.replace(r[0],' ')}}}
-  let cat='personal';const low=s.toLowerCase();
-  if(/flight|fly|trip|train|airport|hotel|travel|drive to/.test(low))cat='travel';
-  else if(/work|meeting|shift|class|exam|deadline|interview|school|study/.test(low))cat='work';
-  else if(/party|dinner|lunch|brunch|drinks|coffee|date|friends|birthday|movie|concert/.test(low))cat='social';
-  else if(/!|doctor|dentist|appointment|pay|bill|important/.test(low))cat='important';
-  const title=t.replace(/\s+/g,' ').replace(/^\s*(on|at)\s+|\s+(on|at)\s*$/gi,'').trim();
-  return{title:title?title[0].toUpperCase()+title.slice(1):'',date:date||sel,time,cat,explicit:!!date};
-}
-
 /* ---------- toast ---------- */
 let tTimer,tUndo=null;
 function toast(msg,undo){$('tMsg').textContent=msg;tUndo=undo||null;$('tUndo').hidden=!undo;$('toast').classList.add('on');clearTimeout(tTimer);tTimer=setTimeout(()=>$('toast').classList.remove('on'),5000)}
@@ -209,15 +188,6 @@ $('ef').onsubmit=e=>{
   const x={id:editing?editing.id:uid(),title:$('fT').value.trim(),date:d,time:$('fH').value||'',end:$('fH').value&&$('fE').value>$('fH').value?$('fE').value:'',cat:newCat,notes:$('fN').value.trim(),done:editing?!!editing.done:false,created:editing?editing.created||Date.now():Date.now()};
   if(!x.title){$('fT').focus();return}
   const was=!!editing;sel=d;mi=d.startsWith('2027')?1:0;closeSheet();upsert(x);toast(was?'Saved':'Plan added');
-};
-$('qi').oninput=()=>{const v=$('qi').value.trim();if(!v){$('qh').textContent='Try “gym tomorrow 6am”, “flight jan 3 9:30am”, “party dec 31”.';return}
-  const p=quick(v);$('qh').textContent=inRange(p.date)?`→ ${p.title||'…'} · ${fmtShort(p.date)} · ${fmtTime(p.time)} · ${catOf(p.cat).n}`:'That day is outside December–January';};
-$('qf').onsubmit=e=>{
-  e.preventDefault();const v=$('qi').value.trim();if(!v)return;
-  const p=quick(v);if(!p.title||!inRange(p.date)){toast(p.title?'Pick a day in December or January':'Type what the plan is');return}
-  sel=p.date;mi=p.date.startsWith('2027')?1:0;
-  upsert({id:uid(),title:p.title,date:p.date,time:p.time,cat:p.cat,notes:'',done:false,created:Date.now()});
-  $('qi').value='';$('qi').oninput();toast('Added to '+fmtShort(p.date));
 };
 /* swipe between months */
 let sx=null,sy=0;
